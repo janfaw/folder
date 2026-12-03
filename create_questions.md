@@ -89,7 +89,8 @@ flowchart TD
    A["Client Request POST /api/questions"] --> B{"Validation Passed?"}
     B -- No --> C["Return 400 Bad Request"]
     B -- Yes --> D["Generate Embedding via Existing Gemini Service"]
-    D --> E["Retrieve Existing Ready Vectors"]
+    D -- No --> J["Generate 16-char Hash"]
+    D -- Yes --> E["Retrieve Existing Ready Vectors"]
     E --> F["Calculate Cosine Similarity"]
     F --> G{"Similar Questions Found?"}
 
