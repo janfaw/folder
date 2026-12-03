@@ -102,7 +102,7 @@ flowchart TD
     K --> L{"Submit Anyway?"}
     L -- No --> M["Open Existing Discussion"]
     L -- Yes --> N["Resubmit with Confirmation"]
-    N --> A
+    N --> J
 
     H -- Yes --> J
     J --> O["Insert into questions Table"]
