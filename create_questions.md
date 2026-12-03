@@ -107,7 +107,8 @@ flowchart TD
     H -- Yes --> J
     J --> O["Insert into questions Table"]
     O --> P{"Vector generated?"}
-    P -- Success --> Q["Store Vector in DB with 'ready' status"]
-    P -- Success --> R["Store Vector in DB with 'failed' status"]
-    P --> S["Return 201 Created"]
+    P -- Yes --> Q["Store Vector in DB with 'ready' status"]
+    P -- No --> R["Store Vector in DB with 'failed' status"]
+    Q --> S["Return 201 Created"]
+    R --> S
 ```
