@@ -89,8 +89,8 @@ flowchart TD
    A["Client Request POST /api/questions"] --> B{"Validation Passed?"}
     B -- No --> C["Return 400 Bad Request"]
     B -- Yes --> D["Generate Embedding via Existing Gemini Service"]
-    D -- No --> J["Generate 16-char Hash"]
-    D -- Yes --> E["Retrieve Existing Ready Vectors"]
+    D -- Failure --> J["Generate 16-char Hash"]
+    D -- Success --> E["Retrieve Existing Ready Vectors"]
     E --> F["Calculate Cosine Similarity"]
     F --> G{"Similar Questions Found?"}
 
@@ -106,7 +106,8 @@ flowchart TD
 
     H -- Yes --> J
     J --> O["Insert into questions Table"]
-    D -- Success --> P["Store Vector in DB with 'ready' status"]
-    D -- Success --> Q["Store Vector in DB with 'failed' status"]
-    P --> R["Return 201 Created"]
+    O --> P{"Vector generated?"}
+    P -- Success --> Q["Store Vector in DB with 'ready' status"]
+    P -- Success --> R["Store Vector in DB with 'failed' status"]
+    P --> S["Return 201 Created"]
 ```
