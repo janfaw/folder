@@ -12,6 +12,7 @@
   {
     "title": "string (5-255 chars, required)",
     "content": "string (min 10 chars, required)"
+    "confirmDuplicate" : false
   }
   
   ```
