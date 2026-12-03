@@ -86,13 +86,25 @@ git push origin feature/T-09-create-question
 ## 4. Logic Diagram
 ```mermaid
 flowchart TD
-    A["Client Request POST /api/questions"] --> B{"Validation Passed?"}
+   A["Client Request POST /api/questions"] --> B{"Validation Passed?"}
     B -- No --> C["Return 400 Bad Request"]
-    B -- Yes --> D["Generate 16-char Hash"]
-    D --> E["Insert into questions table"]
-    E --> F["Generate Embedding via Gemini"]
-    F -- Success --> G["Store Vector in DB with 'ready' status"]
-    F -- Failure --> H["Store Vector in DB with 'failed' status"]
-    G --> I["Return 201 Created"]
-    H --> I
+    B -- Yes --> D["Generate Embedding via Existing Gemini Service"]
+    D --> E["Retrieve Existing Ready Vectors"]
+    E --> F["Calculate Cosine Similarity"]
+    F --> G{"Similar Questions Found?"}
+
+    G -- No --> J["Generate 16-char Hash"]
+    G -- Yes --> H{"confirmDuplicate = true?"}
+
+    H -- No --> I["Return Top 5 Similar Questions"]
+    I --> K["User Reviews Suggestions"]
+    K --> L{"Submit Anyway?"}
+    L -- No --> M["Open Existing Discussion"]
+    L -- Yes --> N["Resubmit with Confirmation"]
+    N --> A
+
+    H -- Yes --> J
+    J --> O["Insert into questions Table"]
+    O --> P["Store Embedding in question_vectors"]
+    P --> Q["Return 201 Created"]
 ```
