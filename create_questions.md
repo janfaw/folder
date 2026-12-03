@@ -1,94 +1,98 @@
-# Task: Upload & Process RAG Document
+# Task: Create Question, Detect Duplicated Questions & Auto-Embed
 
-**Endpoint**: `POST /api/rag/documents`
+**Endpoint**: `POST /api/questions`
 
 ## 1. API Documentation
-
 - **Method**: `POST`
-- **URL**: `/api/rag/documents`
+- **URL**: `/api/questions`
 - **Access**: Protected (Requires Bearer Token)
-- **Content-Type**: `multipart/form-data`
-- **Form Data**:
-  - `file`: PDF file to upload (Max 10MB)
-- **Response (201 Created)**:
+- **Content-Type**: `application/json`
+- **Request Body**:
+  ```json
+  {
+    "title": "string (5-255 chars, required)",
+    "content": "string (min 10 chars, required)"
+  }
+  
+  ```
+- **Response (200 OK - Potential Duplicates Found)**:
   ```json
   {
     "success": true,
-    "message": "Document uploaded and processed.",
+    "duplicateFound": true,
+    "message": "Similar questions already exist. Please review them before submitting.",
+    "data": [
+       {
+        "id": 12,
+        "questionHash": "a1b2c3d4e5f67890",
+        "title": "How do I connect React to Express?",
+        "content": "I have a React frontend...",
+        "similarity": 0.94
+      }
+    ]
+  }
+ 
+  ```
+- **Response (201 Created - No Duplicates Found)**:
+  ```json
+  {
+    "success": true,
+    "duplicateFound": false,
+    "message": "Question posted successfully.",
     "data": {
-      "document_id": 1,
-      "title": "React_Docs.pdf",
-      "mime_type": "application/pdf",
-      "byte_size": 1048576,
-      "status": "ready",
-      "error_message": null,
-      "created_at": "2026-04-20T...",
-      "updated_at": "2026-04-20T...",
-      "user_id": 1,
-      "storage_path": "1/1234-abc.pdf"
+      "id": 1,
+      "questionHash": "a1b2c3d4e5f67890",
+      "title": "How do I connect React to Express?",
+      "content": "I have a React frontend...",
+      "userId": 1
     }
   }
   ```
 
 ## 2. Instructions
-
-1. Configure `multer` in `rag.upload.config.js` to accept only PDF files and set a size limit.
-2. Implement `createDocumentMulterErrorHandler` to gracefully handle upload errors (like file too large).
-3. Implement `createDocumentController` in `rag.controller.js` to pass `req.file` to the service.
-4. In `rag.service.js`, write `createDocumentFromUploadService`:
-   - Save the file path and insert a new document record with status `processing`.
-   - Parse the PDF using `pdf-parse`.
-   - Chunk the text into overlapping segments.
-   - Generate embeddings for each chunk via Gemini API.
-   - Store chunks and vectors in the DB, then update document status to `ready`.
+1. Create a validation schema `createQuestionValidation` in `question.validation.js` using `express-validator` to ensure `title` and `content` are provided and meet length requirements.
+2. Implement `createQuestionController` in `question.controller.js` to extract data from `req.body` and the user ID from `req.user`.
+3. In question.service.js, write `checkQuestionDuplicationServicer` to :
+    - Check the potential of having a similar question for the submitted question
+    - Confirm duplication of the question, if any
+    - Return the similar questions that already exist in the question database for user review
+4. In `question.service.js`, write `createQuestionWithVectorService` to:
+   - Generate a unique 16-character `questionHash`.
+   - Insert the question into the `questions` table using `safeExecute`.
+   - Call Gemini API to generate vector embeddings for the question title.
+   - Store the vector in the `question_vectors` table.
 
 ## 3. Logic & Git Instructions
-
 ### Logic Steps
-
-1. **File Upload**: Multer processes the `multipart/form-data` and saves the PDF.
-2. **Initial DB Record**: Insert into `documents` table with `status='processing'`.
-3. **Parse PDF**: Extract raw text from the saved PDF buffer.
-4. **Chunking**: Split text into chunks (e.g., 1000 chars) with overlap (e.g., 150 chars).
-5. **Embedding**: Call Gemini API for each chunk to get vector embeddings.
-6. **Store Vectors**: Save chunks to `document_chunks` and embeddings to `document_chunk_vectors`.
-7. **Finalize**: Update document status to `ready`. If any step fails, update to `failed` and store the error message.
+1. **Validate Input**: Check title (5-255 chars) and content (min 10 chars).
+2. **Check duplicate**: Check if there are similar questions (similarity 90%)
+3. **Generate Hash**: Create a random 16-hex character string.
+4. **Database Insert**: Insert into `questions` table and retrieve the inserted ID.
+5. **Vector Embedding**: Request a vector embedding from Gemini AI (`taskType: 'RETRIEVAL_DOCUMENT'`).
+6. **Store Vector**: Save the vector to `question_vectors`. If embedding fails, save it with `status: 'failed'`.
 
 ### Git Workflow
-
 ```bash
 git checkout main
 git pull origin main
-git checkout -b feature/T-22-rag-upload
+git checkout -b feature/T-09-create-question
 # Make your changes
 git add .
-git commit -m "[T-22] Implement RAG PDF upload and chunking"
-git push origin feature/T-22-rag-upload
+git commit -m "[T-09] Implement POST /api/questions and vector embedding"
+git push origin feature/T-09-create-question
+# Open a Pull Request on GitHub
 ```
-
-### PR Checklist (include in every PR description)
-```markdown
-- [ ] Code compiles with no errors (`npm run dev` starts cleanly)
-- [ ] Postman tests pass for all endpoints in this task (backend tasks)
-- [ ] No console errors in the browser (frontend tasks)
-- [ ] All acceptance criteria from the task are met
-- [ ] Files match the exact paths listed in the task
-```
-
 
 ## 4. Logic Diagram
-
 ```mermaid
 flowchart TD
-    A["Client POST /api/rag/documents (PDF)"] --> B["Multer Upload"]
-    B -- Error --> C["Return 400 Bad Request"]
-    B -- Success --> D["Insert Document as 'processing'"]
-    D --> E["Extract Text via pdf-parse"]
-    E --> F["Chunk Text with Overlap"]
-    F --> G["Generate Embeddings via Gemini"]
-    G -- Success --> H["Store Chunks & Vectors"]
-    H --> I["Update status to 'ready'"]
-    G -- Failure --> J["Update status to 'failed'"]
-    I --> K["Return 201 Created"]
-    J --> K
+    A["Client Request POST /api/questions"] --> B{"Validation Passed?"}
+    B -- No --> C["Return 400 Bad Request"]
+    B -- Yes --> D["Generate 16-char Hash"]
+    D --> E["Insert into questions table"]
+    E --> F["Generate Embedding via Gemini"]
+    F -- Success --> G["Store Vector in DB with 'ready' status"]
+    F -- Failure --> H["Store Vector in DB with 'failed' status"]
+    G --> I["Return 201 Created"]
+    H --> I
 ```
