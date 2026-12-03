@@ -106,6 +106,7 @@ flowchart TD
 
     H -- Yes --> J
     J --> O["Insert into questions Table"]
-    O --> P["Store Embedding in question_vectors"]
-    P --> Q["Return 201 Created"]
+    B -- Success --> P["Store Vector in DB with 'ready' status"]
+    B -- Success --> Q["Store Vector in DB with 'failed' status"]
+    P --> R["Return 201 Created"]
 ```
