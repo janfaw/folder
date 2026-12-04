@@ -7,12 +7,20 @@
 - **URL**: `/api/questions`
 - **Access**: Protected (Requires Bearer Token)
 - **Content-Type**: `application/json`
-- **Request Body**:
+- **Request Body ( initial request)**:
   ```json
   {
     "title": "string (5-255 chars, required)",
     "content": "string (min 10 chars, required)"
-    "confirmDuplicate" : false
+    "confirmDuplicate": false
+  }  
+  ```
+  - **Request Body ( After user confirmation)**:
+  ```json
+  {
+    "title": "string (5-255 chars, required)",
+    "content": "string (min 10 chars, required)"
+    "confirmDuplicate": true
   }
   
   ```
