@@ -97,27 +97,20 @@ git push origin feature/T-09-create-question
 flowchart TD
    A["Client Request POST /api/questions"] --> B{"Validation Passed?"}
     B -- No --> C["Return 400 Bad Request"]
-    B -- Yes --> D["Generate Embedding via Existing Gemini Service"]
-    D -- Failure --> J["Generate 16-char Hash"]
-    D -- Success --> E["Retrieve Existing Ready Vectors"]
-    E --> F["Calculate Cosine Similarity"]
-    F --> G{"Similar Questions Found?"}
+    B -- Yes --> D["Generate Embedding via Existing Gemini Service"]    
+    D -- Success --> E{"confirmDuplicate = true?"}
+    E -- No --> F["Retrieve Existing Ready Vectors"]
+    F --> G["Calculate Cosine Similarity"]
+    G --> H{"Similar Questions Found?"}
+    H -- Yes --> I["Return Top 5 Similar Questions for review"]
+    I --> J["Return 200 OK"]
 
-    G -- No --> J["Generate 16-char Hash"]
-    G -- Yes --> H{"confirmDuplicate = true?"}
-
-    H -- No --> I["Return Top 5 Similar Questions"]
-    I --> K["User Reviews Suggestions"]
-    K --> L{"Submit Anyway?"}
-    L -- No --> M["Open Existing Discussion"]
-    L -- Yes --> N["Resubmit with Confirmation"]
-    N --> J
-
-    H -- Yes --> J
-    J --> O["Insert into questions Table"]
-    O --> P{"Vector generated?"}
-    P -- Yes --> Q["Store Vector in DB with 'ready' status"]
-    P -- No --> R["Store Vector in DB with 'failed' status"]
-    Q --> S["Return 201 Created"]
-    R --> S
+    D -- Failure --> K["Generate 16-char Hash"]
+    E -- Yes --> K
+    K --> L["Insert into questions Table"]
+    L --> M{"Vector generated?"}
+    M -- Yes --> N["Store Vector in DB with 'ready' status"]
+    M -- No --> O["Store Vector in DB with 'failed' status"]
+    O --> P["Return 201 Created"]
+    N --> P   
 ```
