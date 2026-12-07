@@ -74,11 +74,12 @@
 ## 3. Logic & Git Instructions
 ### Logic Steps
 1. **Validate Input**: Check title (5-255 chars) and content (min 10 chars).
-2. **Check duplicate**: Check if there are similar questions (similarity 90%)
-3. **Generate Hash**: Create a random 16-hex character string.
-4. **Database Insert**: Insert into `questions` table and retrieve the inserted ID.
-5. **Vector Embedding**: Request a vector embedding from Gemini AI (`taskType: 'RETRIEVAL_DOCUMENT'`).
-6. **Store Vector**: Save the vector to `question_vectors`. If embedding fails, save it with `status: 'failed'`.
+2. **Validate confirmDuplicate**: if it is true, avoid checking for duplicate questions detection
+3. **Check duplicate**: Check if there are similar questions (similarity 90%)
+4. **Generate Hash**: Create a random 16-hex character string.
+5. **Database Insert**: Insert into the `questions` table and retrieve the inserted ID.
+6. **Vector Embedding**: Request a vector embedding from Gemini AI (`taskType: 'RETRIEVAL_DOCUMENT'`).
+7. **Store Vector**: Save the vector to `question_vectors`. If embedding fails, save it with `status: 'failed'`.
 
 ### Git Workflow
 ```bash
