@@ -105,7 +105,7 @@ flowchart TD
     G --> H{"Similar Questions Found?"}
     H -- Yes --> I["Return Top 5 Similar Questions for review"]
     I --> J["Return 200 OK"]
-
+    H -- No --> K
     D -- Failure --> K["Generate 16-char Hash"]
     E -- Yes --> K
     K --> L["Insert into questions Table"]
